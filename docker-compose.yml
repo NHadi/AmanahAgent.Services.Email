@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  email-connector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: email-connector
+    ports:
+      - "3016:3016"
+    environment:
+      - PORT=3016
+      - HOST=0.0.0.0
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USERNAME=${SMTP_USERNAME}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - IMAP_HOST=${IMAP_HOST:-imap.gmail.com}
+      - IMAP_PORT=${IMAP_PORT:-993}
+      - IMAP_USERNAME=${IMAP_USERNAME}
+      - IMAP_PASSWORD=${IMAP_PASSWORD}
+      - POLL_INTERVAL_SECONDS=60
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - REDIS_URL=redis://redis:6379/0
+      - OMNICHANNEL_GATEWAY_URL=http://omnichannel:3005
+      - API_KEY=${API_KEY:-dev-api-key}
+    networks:
+      - amanah-network
+    depends_on:
+      - rabbitmq
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3016/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: email-rabbitmq
+    ports:
+      - "5675:5672"
+      - "15675:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    networks:
+      - amanah-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: email-redis
+    ports:
+      - "6382:6379"
+    networks:
+      - amanah-network
+
+networks:
+  amanah-network:
+    driver: bridge

@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: email-connector-config
+  namespace: channel-connectors
+data:
+  PORT: "3016"
+  HOST: "0.0.0.0"
+  DEBUG: "false"
+  LOG_LEVEL: "INFO"
+  SMTP_HOST: "smtp.gmail.com"
+  SMTP_PORT: "587"
+  SMTP_USE_TLS: "true"
+  IMAP_HOST: "imap.gmail.com"
+  IMAP_PORT: "993"
+  IMAP_USE_SSL: "true"
+  POLL_INTERVAL_SECONDS: "60"
+  POLL_BATCH_SIZE: "50"
+  RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+  REDIS_URL: "redis://redis:6379/0"
+  OMNICHANNEL_GATEWAY_URL: "http://omnichannel:3005"

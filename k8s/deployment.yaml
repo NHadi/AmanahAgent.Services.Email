@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: email-connector
+  namespace: channel-connectors
+  labels:
+    app: email-connector
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: email-connector
+  template:
+    metadata:
+      labels:
+        app: email-connector
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3016"
+    spec:
+      serviceAccountName: email-connector
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: email-connector
+          image: amanah/email-connector:latest
+          ports:
+            - name: http
+              containerPort: 3016
+          envFrom:
+            - configMapRef:
+                name: email-connector-config
+          env:
+            - name: SMTP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: email-connector-secrets
+                  key: SMTP_USERNAME
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: email-connector-secrets
+                  key: SMTP_PASSWORD
+            - name: IMAP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: email-connector-secrets
+                  key: IMAP_USERNAME
+            - name: IMAP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: email-connector-secrets
+                  key: IMAP_PASSWORD
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: email-connector-secrets
+                  key: API_KEY
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: email-connector
+  namespace: channel-connectors
